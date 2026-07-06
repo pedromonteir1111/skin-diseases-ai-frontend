@@ -148,15 +148,34 @@ export default {
       if (!this.selectedFile) return;
 
       this.loading = true;
+      this.result = null;
 
-      // simulando a requisição para o back-end por enquanto
-      setTimeout(() => {
+      // Prepara o arquivo para o formato que o FastAPI espera (UploadFile)
+      const formData = new FormData();
+      formData.append('file', this.selectedFile);
+
+      try {
+        const response = await fetch('http://localhost:8000/predict', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!response.ok) throw new Error('Falha na análise do servidor.');
+
+        const dadosDaIA = await response.json();
+
+        // Mapeia o retorno do seu backend para os campos que o seu front usa
         this.result = {
-          diseaseName: "Carcinoma Basocelular (Sugestivo)",
-          confidence: 88.4
+          diseaseName: dadosDaIA.resultado,
+          // Converte o float da probabilidade (ex: 0.884) para porcentagem numérica (88.4)
+          confidence: parseFloat((dadosDaIA.probabilidade * 100).toFixed(1))
         };
+
+      } catch (error) {
+        alert('Erro ao conectar com a IA: ' + error.message);
+      } finally {
         this.loading = false;
-      }, 2000); // 2 segundos simulando o processamento da rede neural
+      }
     }
   }
 }
